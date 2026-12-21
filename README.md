@@ -18,6 +18,7 @@ silver rush (1873–1882), Sequoia National Park, Tulare County, California.
 | Works | Empire tramway (straight line from mine to mill, inferred), Empire Mill ruins, mine building, Crabtree Cabin ruins, U.S. Mineral Monuments 1 and 2 | Read off the 1988 topo |
 | Towns and camps | Beulah, Harry's Bend (Dog Town), Mineral King (Ford's Camp), Harmonville, New England Tunnel camp | Placed from written histories; approximate |
 | Lines | 1879 Mineral King Wagon & Toll Road, 8 mining-era trails | Least-cost traces of the 1988 topo linework (`data/traced_lines.json`) |
+| Bedrock geology | Tactite (skarn), marble, calc-silicate hornfels, slate/metasandstone, metavolcanics, granitic rocks; contacts and faults | T. W. Sisson & J. G. Moore (2013), USGS OFR 2013-1096, 1:24,000. About 40 map units grouped into seven classes in `src/render.py` (`GEO_CLASSES`) |
 | Context | Mt. Whitney Power Co. dams (early 1900s, not mining), peaks, passes, lakes, streams | Topo, GNIS, NHD, 3DEP |
 
 These are mentioned in the sources but left off the map because no reliable location was found:
@@ -30,6 +31,7 @@ prospect, which lies west of the map.
 ```bash
 src/fetch_data.sh                      # downloads into work/dl
 cd work && python3 ../src/prep_dem_topo.py && python3 ../src/extract_nhd.py && cd ..
+python3 src/clip_geology.py work/dl/geo/GeologicMapSouthwesternSequoiaNationalParkOFR2013-1096.gdb
 python3 src/render.py 300 out/mineral_king_mines_24x36_300dpi.png
 ```
 

@@ -125,11 +125,48 @@ tint = np.zeros(zs.shape + (3,))
 ev = np.array([s[0] for s in stops]); cols = np.array([s[1] for s in stops])
 for k in range(3): tint[..., k] = np.interp(zf, ev, cols[:, k])
 paper = np.array(matplotlib.colors.to_rgb(PAPER))
+
+# ---- bedrock geology (Sisson & Moore 2013, USGS OFR 2013-1096), grouped into classes
+import geopandas as gpd
+from rasterio.features import rasterize
+from rasterio.transform import from_origin
+GEO_CLASSES = [  # (key, legend label, sub-label, colour, unit symbols)
+    ("tc", "Tactite (skarn)", "Garnet–epidote rock where magma met marble: the ore host", "#b8662e", ["tc"]),
+    ("m", "Marble", "Thin bands shown as lines", "#a9b3d6", ["m"]),
+    ("cs", "Calc-silicate hornfels & schist", "Baked limy siltstone and sandstone", "#b9c99a", ["cs", "qbcs", "ccgl"]),
+    ("sed", "Slate, hornfels & metasandstone", "Metamorphosed mud, silt and sand", "#c4b097", ["slp", "slhf", "ss", "vss", "q", "qb"]),
+    ("vol", "Metavolcanic rocks", "Rhyolite, dacite & andesite tuffs and flows, Triassic–Cretaceous",
+     "#d2a39b", ["Kmrt", "K?vbr", "Kma", "K?smr", "Jmdt", "Trma", "mrd", "ma", "Kf"]),
+    ("plu", "Granitic rocks", "Cretaceous plutons, 135–98 million years old",
+     "#ece3d6", ["Kcc", "Kcp", "Kmcp", "Kem", "Kwc", "Ksl", "Kgb", "Kpy", "Kap"]),
+    ("q", "Glacial deposits, talus & alluvium", "Left unshaded", None, ["Qw", "Qti", "Qrpm", "Qt", "Qal", "Qr", "Qtf", "lake"]),
+]
+geo = gpd.read_file(os.path.join(WORK, "geo_clip.gpkg"))
+gtr = from_origin(X0, Y1, RES, RES)
+gid_of = {u: i + 1 for i, c in enumerate(GEO_CLASSES) for u in c[4]}
+geo["cls"] = geo["Label"].map(gid_of).fillna(0).astype(int)
+gras = rasterize(((g, c) for g, c in zip(geo.geometry, geo["cls"]) if c), out_shape=zs.shape, transform=gtr, fill=0, dtype="uint8")
+GEO_ALPHA = 0.62
+for i, c in enumerate(GEO_CLASSES):
+    if c[3] is None: continue
+    m = gras == i + 1
+    a = 0.85 if c[0] == "tc" else GEO_ALPHA
+    tint[m] = (1 - a) * tint[m] + a * np.array(matplotlib.colors.to_rgb(c[3]))
 shade = 0.52 + 0.48 * hs
 rgb = tint * shade[..., None]
 rgb = 0.22 * paper + 0.78 * rgb
 rgb = np.clip(rgb, 0, 1)
 ax.imshow(rgb, extent=[X0, X1, Y0, Y1], origin="upper", zorder=1, interpolation="bilinear")
+
+# geologic linework: contacts, faults, thin marble bands
+glines = gpd.read_file(os.path.join(WORK, "lines_clip.gpkg"))
+def draw_lines(gdf, **kw):
+    for geom in gdf.geometry:
+        for ln in getattr(geom, "geoms", [geom]):
+            xy = np.asarray(ln.coords); ax.plot(xy[:, 0], xy[:, 1], **kw)
+draw_lines(glines[glines.GeologicLineType.str.startswith("contact")], color=SEPIA, lw=0.35, alpha=0.45, zorder=2)
+draw_lines(glines[glines.GeologicLineType.str.startswith("fault")], color=INK, lw=0.8, alpha=0.7, ls=(0, (5, 2)), zorder=2)
+draw_lines(glines[glines.GeologicLineType == "thin marble"], color="#6f7bb0", lw=1.0, alpha=0.9, zorder=2)
 
 # contours (feet)
 xs = np.linspace(X0 + RES / 2, X1 - RES / 2, zs.shape[1])
@@ -331,6 +368,37 @@ def map_scalebar():
     a = ax.transData.transform((px0 - 80, py0 - 90)); b = ax.transData.transform((px0 + 1620, py0 + 470))
     placed.append((a[0], a[1], b[0], b[1]))
 map_scalebar()
+
+def map_geo_legend():
+    MI = (X1 - X0) / MAP_W            # metres per inch
+    bx0, by1 = X0 + 0.18 * MI, Y1 - 0.18 * MI
+    rows = [c for c in GEO_CLASSES] + [("flt", "Fault", None, None, None)]
+    W_ = 4.15 * MI; H_ = (0.62 + 0.40 * len(rows)) * MI
+    ax.add_patch(Rectangle((bx0, by1 - H_), W_, H_, fc=PAPER, ec=INK, lw=0.5, alpha=0.9, zorder=12))
+    ax.text(bx0 + 0.16 * MI, by1 - 0.14 * MI, "BEDROCK GEOLOGY", fontproperties=CZ[700], fontsize=10, color=INK,
+            ha="left", va="top", zorder=13)
+    ax.text(bx0 + 0.16 * MI, by1 - 0.36 * MI, "The Mineral King roof pendant: old seafloor and volcanic rock caught between granites",
+            fontproperties=CGI[500], fontsize=7.6, color=SEPIA, ha="left", va="top", zorder=13)
+    y = by1 - 0.66 * MI
+    for key, lab, sub, col, _ in rows:
+        sx0 = bx0 + 0.16 * MI
+        if key == "flt":
+            ax.plot([sx0, sx0 + 0.42 * MI], [y - 0.1 * MI] * 2, color=INK, lw=0.8, ls=(0, (5, 2)), zorder=13)
+        else:
+            fc = col if col else PAPER
+            ax.add_patch(Rectangle((sx0, y - 0.22 * MI), 0.42 * MI, 0.24 * MI, fc=fc, ec=SEPIA, lw=0.5,
+                                   alpha=0.85 if col else 1, zorder=13))
+            if key == "m":
+                ax.plot([sx0 + 0.05 * MI, sx0 + 0.37 * MI], [y - 0.1 * MI] * 2, color="#6f7bb0", lw=1.0, zorder=14)
+        ax.text(sx0 + 0.55 * MI, y + 0.02 * MI, lab, fontproperties=CG[700] if key == "tc" else CG[600], fontsize=9,
+                color=RUST_D if key == "tc" else INK, ha="left", va="top", zorder=13)
+        if sub:
+            ax.text(sx0 + 0.55 * MI, y - 0.155 * MI, sub, fontproperties=CGI[500], fontsize=7.6, color=SEPIA,
+                    ha="left", va="top", zorder=13)
+        y -= 0.40 * MI
+    a = ax.transData.transform((bx0, by1 - H_)); b = ax.transData.transform((bx0 + W_, by1))
+    placed.append((a[0], a[1], b[0], b[1]))
+map_geo_legend()
 
 # 1) subject: mines (tier 1 first)
 for m in sorted(S.MINES, key=lambda m: m["tier"]):
@@ -645,12 +713,12 @@ def sbar(y0, unit_m, n, lab):
 # sources footer
 src = ("Sources.  Mine positions: USGS USMIN mine features (digitised from the 1988 Mineral King 7.5′ quadrangle) and USGS Mineral Resources "
        "Data System.  Structures, trails, road: traced from USGS Mineral King and Silver City 7.5′ quadrangles (1988).  Terrain: USGS 3DEP 1/3″ DEM.  "
-       "Water: USGS National Hydrography Dataset.  Names: USGS GNIS.  History: W. Goodyear, Calif. State Mineralogist 8th Rpt. (1888); W. B. Tucker, "
+       "Geology: T. W. Sisson & J. G. Moore, Geologic map of southwestern Sequoia National Park, USGS OFR 2013-1096, 1:24,000, grouped into seven classes.  Water: USGS National Hydrography Dataset.  Names: USGS GNIS.  History: W. Goodyear, Calif. State Mineralogist 8th Rpt. (1888); W. B. Tucker, "
        "Calif. Mining Bureau 15th Rpt. (1919); J. Goodwin, Calif. Jour. Mines & Geology 54 (1958); NRHP nomination, Mineral King Road Cultural Landscape "
-       "District (2003); NPS Mineral King trail notes; Mineral King Preservation Society; J. Sessions & J. Moore, USGS OFR 2013-1096.")
-fax.text(MAP_L, 0.72, "\n".join(textwrap.wrap(src, 255)), fontproperties=CG[500], fontsize=8.6, color=SEPIA, ha="left", va="top",
+       "District (2003); NPS Mineral King trail notes; Mineral King Preservation Society.")
+fax.text(MAP_L, 0.86, "\n".join(textwrap.wrap(src, 255)), fontproperties=CG[500], fontsize=8.6, color=SEPIA, ha="left", va="top",
          linespacing=1.2, gid="title")
-fax.text(W_IN - MAP_L, 0.42, f"UTM zone 11N, NAD83  ·  scale 1:{SCALE:,.0f}  ·  contours every 200 ft, heavier every 1,000 ft  ·  "
+fax.text(W_IN - MAP_L, 0.50, f"UTM zone 11N, NAD83  ·  scale 1:{SCALE:,.0f}  ·  contours every 200 ft, heavier every 1,000 ft  ·  "
          "Compiled with Claude Code, December 2026",
          fontproperties=CG[500], fontsize=8.6, color=SEPIA, ha="right", va="top", gid="title")
 

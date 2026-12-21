@@ -12,3 +12,7 @@ done
 # Mine records (for reference; values used are copied into src/sites.py)
 curl -sSo mrds.xml  "https://mrdata.usgs.gov/services/wfs/mrds?service=WFS&version=1.0.0&request=GetFeature&typeName=mrds&bbox=-118.68,36.40,-118.52,36.50"
 curl -sSo usmin.xml "https://mrdata.usgs.gov/services/wfs/usmin?service=WFS&version=1.0.0&request=GetFeature&typeName=points&bbox=-118.68,36.39,-118.52,36.50"
+
+# Bedrock geology: Sisson & Moore (2013), USGS OFR 2013-1096 (file geodatabase)
+curl -sSo geo.zip "https://pubs.usgs.gov/of/2013/1096/data/GeologicMapSouthwesternSequoiaNationalParkOFR2013-1096.zip"
+unzip -oq geo.zip -d geo
