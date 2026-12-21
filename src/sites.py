@@ -1,0 +1,115 @@
+"""Mines, mining works and mining-era settlements of the Mineral King district.
+
+Coordinates are UTM zone 11N (EPSG:32611) metres unless given as lon/lat.
+
+Location quality ("q"):
+  "topo"  - point read from a symbol printed on the USGS Mineral King 7.5' quadrangle (1988),
+            or the USGS USMIN feature digitised from that map. Good to roughly +/- 30 m.
+  "mrds"  - USGS Mineral Resources Data System record only. MRDS points in this district are
+            often section centroids or misplaced; treat as +/- 500 m.
+  "text"  - placed from a written description in the sources (history or mine report). Approximate.
+"""
+
+# ---- Mines and prospects --------------------------------------------------------------------
+# lon/lat for USMIN/MRDS records (WGS84); xy for points read off the 1988 topo.
+MINES = [
+    dict(name="Empire Mine", lonlat=(-118.584859, 36.465461), q="topo", tier=1,
+         text="Adits at c. 10,000 and 10,400 ft on the south face of Empire Mountain; one cut a "
+              "limestone cave holding lead-silver carbonate. Opened c. 1875; bought by Thomas Fowler "
+              "1878, worked by his Empire Gold & Silver Mining Co. until 1880. Sphalerite, galena, "
+              "arsenopyrite, scheelite (tungsten)."),
+    dict(name="White Chief Mine", lonlat=(-118.591337, 36.410703), q="topo", tier=1,
+         text="White Chief lode, claimed by James Crabtree in 1873, the district's discovery claim. "
+              "The adit now called the White Chief is the New England Co.'s Loop Tunnel, driven by "
+              "Chinese miners in 1875 and never finished. Galena and blende, about $35 a ton in silver."),
+    dict(name="Lady Franklin Mine", lonlat=(-118.571861, 36.422340), q="topo", tier=1,
+         text="On Franklin Creek in a 20 ft bed of marble between slates. Heavy, fine-grained ore: "
+              "arsenopyrite with lead, zinc, copper and antimony."),
+    dict(name="Chihuahua Mine", lonlat=(-118.576083, 36.445849), q="topo", tier=1,
+         text="Below the rim of Chihuahua Bowl, which hopeful miners named after the rich silver "
+              "districts of Chihuahua, Mexico. Lead ore. The Crystal Lake trail passes the remains."),
+    dict(name="Comanche", xy=None, q="text", tier=2,
+         text="50 ft shaft on a 12 in zinc vein, c. 9,600 ft on the ridge between the Eagle and "
+              "Mosquito canyons (Tucker 1919). Placed on Miners Ridge from that description."),
+    dict(name="Lion's Nest", lonlat=(-118.57704, 36.45079), q="mrds", tier=2,
+         text="Copper prospect above Monarch Creek."),
+    dict(name="Annie Fox", lonlat=(-118.57232, 36.44218), q="mrds", tier=2,
+         text="Copper prospect near Chihuahua Bowl."),
+    dict(name="White Horse", lonlat=(-118.58013, 36.46386), q="mrds", tier=2,
+         text="Zinc-lead prospect on the flank of Empire Mountain."),
+    dict(name="Young America", lonlat=(-118.57399, 36.48107), q="mrds", tier=2,
+         text="Zinc-lead prospect north of Empire Mountain."),
+]
+
+# ---- Mills, tramway, structures (read off the 1988 topo unless noted) ---------------------
+EMPIRE_MILL = (356950, 4035975)
+EMPIRE_MINE_STRUCT = (357750, 4036515)      # unlabelled building symbol below the Empire adits
+CRABTREE_CABIN = (357165, 4032070)
+USMM = {"USMM 1": (357370, 4031050), "USMM 2": (356815, 4035320)}
+DAMS = {  # Mt. Whitney Power Co. concrete dams (hydroelectric storage, early 1900s; not mining)
+    "Monarch": (359900, 4035230), "Crystal": (359820, 4034120),
+    "Franklin": (360030, 4031790), "Eagle": (356120, 4031420),
+}
+
+# ---- Mining-era camps and towns (from written history; positions approximate) -------------
+CAMPS = [
+    dict(name="Beulah", xy=(357010, 4035060), q="text",
+         text="Miners' town of 1874 on four mill sites, named by vote for the Biblical promised land. "
+              "Platted by the New England Co. in 1875; now the East Mineral King cabins."),
+    dict(name="Harry's Bend", xy=(356640, 4035420), q="text",
+         text="Harry O'Farrell's house on the bend of the East Fork, later 'Dog Town'. The New "
+              "England Co. ran a sawmill here from 1875."),
+    dict(name="Mineral King", xy=(357650, 4033250), q="text",
+         text="Rival town of 1874 near Aspen Flat (Ford's Camp), founded by organisers who disliked "
+              "the name Beulah."),
+    dict(name="Harmonville", xy=(358380, 4031900), q="text",
+         text="Camp of 1875 in Lone Horse (Farewell) Canyon, with regular Sunday services."),
+    dict(name="New England Tunnel", xy=(358120, 4032700), q="text",
+         text="Worked by about forty Chinese labourers with their own camp. The New England Tunnel & "
+              "Smelting Co. failed in 1877 without producing a bar of bullion."),
+]
+
+# ---- Lines (UTM), traced from the 1988 USGS Mineral King and Silver City 7.5' quads ---------
+ROAD = [  # Mineral King Wagon & Toll Road (1879); today's road follows it in the valley
+    (354300, 4035880), (354500, 4035850), (354800, 4035700), (354950, 4035580), (355050, 4035400),
+    (355250, 4035330), (355550, 4035330), (355800, 4035400), (356100, 4035460), (356300, 4035500),
+    (356500, 4035480), (356600, 4035470), (356800, 4035430), (356990, 4035370), (357050, 4035200),
+    (357100, 4035000), (357150, 4034800), (357130, 4034650),
+]
+TRAILS = {
+    "Timber Gap": [(356610, 4035480), (356600, 4035600), (356680, 4035740), (356780, 4035860),
+                   (356900, 4035990), (356990, 4035930), (356990, 4036050), (357080, 4036150),
+                   (357200, 4036100), (357330, 4036200), (357380, 4036400), (357350, 4036550),
+                   (357150, 4036750), (357000, 4036880), (356850, 4036990), (356714, 4037077)],
+    "Empire Mine": [(356850, 4036990), (357000, 4037050), (357250, 4036900), (357600, 4036750),
+                    (357870, 4036600), (357950, 4036680), (358010, 4036730)],
+    "Sawtooth": [(356960, 4035420), (357000, 4035560), (357300, 4035610), (357700, 4035640),
+                 (357880, 4035690), (357900, 4035450), (358000, 4035250), (358200, 4035150),
+                 (358300, 4035250), (358400, 4035000), (358600, 4035200), (358750, 4035180),
+                 (359000, 4035300), (359300, 4035420), (359500, 4035300), (359700, 4035420)],
+    "Crystal Lake": [(358400, 4035000), (358600, 4034800), (358700, 4034640), (358800, 4034600),
+                     (358850, 4034400), (359000, 4034320), (359100, 4034280), (359500, 4034280),
+                     (359600, 4034350), (359750, 4034300), (359850, 4034130)],
+    "White Chief": [(357000, 4034800), (357020, 4034600), (357000, 4034300), (357050, 4034100),
+                    (357120, 4033950), (357200, 4033750), (357250, 4033600), (357300, 4033450),
+                    (357330, 4033330), (357350, 4033200), (357380, 4033000), (357400, 4032800),
+                    (357400, 4032600), (357400, 4032300),
+                    (357380, 4032200), (357250, 4032200), (357220, 4032100), (357280, 4031800),
+                    (357350, 4031500), (357370, 4031100), (357380, 4030900), (357300, 4030700),
+                    (357310, 4030500)],
+    "Eagle Lake": [(357330, 4033330), (357200, 4033360), (357000, 4033370), (356950, 4033300),
+                   (356850, 4033150), (356750, 4033000), (356700, 4032800), (356680, 4032700),
+                   (356600, 4032600), (356450, 4032550),
+                   (356300, 4032480), (356150, 4032250), (356180, 4032000), (356150, 4031700),
+                   (356100, 4031450)],
+    "Farewell Gap": [(357160, 4034720), (357280, 4034350), (357350, 4034050), (357450, 4033850),
+                     (357550, 4033700), (357600, 4033550), (357700, 4033400), (357800, 4033200),
+                     (357870, 4033000), (357950, 4032800), (358050, 4032620), (358100, 4032400),
+                     (358200, 4032250), (358350, 4032150), (358450, 4032000),
+                     (358520, 4031700), (358550, 4031500), (358600, 4031330), (358700, 4031000),
+                     (358800, 4030700), (358800, 4030400), (358900, 4030200), (358950, 4029950),
+                     (359079, 4029395)],
+    "Franklin Lakes": [(358700, 4031600), (358750, 4031900), (358900, 4032050), (359000, 4032080),
+                       (359100, 4032020), (359300, 4032050), (359350, 4032250), (359450, 4032320),
+                       (359600, 4032150), (359800, 4032000), (359900, 4031850), (360030, 4031790)],
+}
