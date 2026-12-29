@@ -14,17 +14,24 @@ silver rush (1873–1882), Sequoia National Park, Tulare County, California.
 | Class | Features | Position source |
 |---|---|---|
 | Mines (adits) | Empire, White Chief, Lady Franklin, Chihuahua | USGS USMIN, digitised from the 1988 Mineral King 7.5′ quad. Good to about ±30 m |
-| Prospects | Comanche, Lion's Nest, Annie Fox, White Horse, Young America | USGS MRDS, or Tucker (1919) text for Comanche. Approximate; drawn with a dashed ring |
+| Prospects (14 markers) | Comanche, Dolly Varden, McGinnis Group, Empire Extension North, White Horse, Young America, Lady Emma, Annie Fox, Lion's Nest, Cherokee, Franklin Fair, Silver King & Silver Queen, Silver Lake & Dry Bone, Lady Alice | Written descriptions in Tucker (1919) and Franke (1930), matched to elevation, landmark, section lines and rock contact. Approximate; the dashed ring widens as the fit gets looser |
 | Works | Empire tramway (straight line from mine to mill, inferred), Empire Mill ruins, mine building, Crabtree Cabin ruins, U.S. Mineral Monuments 1 and 2 | Read off the 1988 topo |
 | Towns and camps | Beulah, Harry's Bend (Dog Town), Mineral King (Ford's Camp), Harmonville, New England Tunnel camp | Placed from written histories; approximate |
 | Lines | 1879 Mineral King Wagon & Toll Road, 8 mining-era trails | Least-cost traces of the 1988 topo linework (`data/traced_lines.json`) |
 | Bedrock geology | Tactite (skarn), marble, calc-silicate hornfels, slate/metasandstone, metavolcanics, granitic rocks; contacts and faults | T. W. Sisson & J. G. Moore (2013), USGS OFR 2013-1096, 1:24,000. About 40 map units grouped into seven classes in `src/render.py` (`GEO_CLASSES`) |
 | Context | Mt. Whitney Power Co. dams (early 1900s, not mining), peaks, passes, lakes, streams | Topo, GNIS, NHD, 3DEP |
 
-These are mentioned in the sources but left off the map because no reliable location was found:
-the New England Tunnel & Smelting Co. smelters, the Black Wolf lode, the Silver Lake and
-McGuinnis claims, Sunny Point camp, and the MRDS Visalia Land & Investment Co. uranium
-prospect, which lies west of the map.
+These are on record but not mapped, because no position fits the description: Crystal,
+Franklin Canon Iron, Sequoia Silver-Lead, Monarch, Bearhive, Black Wolf and Kaweah Molybdenum
+(all listed on the poster), plus the New England Tunnel & Smelting Co. smelters, Sunny Point camp,
+and the MRDS Visalia Land & Investment Co. uranium prospect west of the map.
+
+USGS MRDS points are no longer used: they conflict with the state reports' elevations, by up to
+2,000 ft for Annie Fox. The reports conflict with each other too: Franke puts Annie Fox at about
+8,000 ft in Sec. 23, where the limestone-slate contact is all above 8,500 ft.
+
+State reports: [Tucker 1919](https://archive.org/stream/reportofstatemin15cali/reportofstatemin15cali_djvu.txt),
+[Franke 1930](https://archive.org/stream/chapterofreporto26cali/chapterofreporto26cali_djvu.txt).
 
 ## Rebuild
 
@@ -33,6 +40,7 @@ src/fetch_data.sh                      # downloads into work/dl
 cd work && python3 ../src/prep_dem_topo.py && python3 ../src/extract_nhd.py && cd ..
 python3 src/clip_geology.py work/dl/geo/GeologicMapSouthwesternSequoiaNationalParkOFR2013-1096.gdb
 python3 src/render.py 300 out/mineral_king_mines_24x36_300dpi.png
+python3 src/render.py 300 out/mineral_king_mines_24x36.pdf
 ```
 
 `src/trace_lines.py` re-traces the road and trails from the topo. It writes `work/routed.pkl`,

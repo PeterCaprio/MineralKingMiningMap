@@ -5,13 +5,11 @@ Coordinates are UTM zone 11N (EPSG:32611) metres unless given as lon/lat.
 Location quality ("q"):
   "topo"  - point read from a symbol printed on the USGS Mineral King 7.5' quadrangle (1988),
             or the USGS USMIN feature digitised from that map. Good to roughly +/- 30 m.
-  "mrds"  - USGS Mineral Resources Data System record only. MRDS points in this district are
-            often section centroids or misplaced; treat as +/- 500 m.
   "text"  - placed from a written description in the sources (history or mine report). Approximate.
 """
 
 # ---- Mines and prospects --------------------------------------------------------------------
-# lon/lat for USMIN/MRDS records (WGS84); xy for points read off the 1988 topo.
+# lon/lat for USMIN records (WGS84); xy for points placed from written descriptions.
 MINES = [
     dict(name="Empire Mine", lonlat=(-118.584859, 36.465461), q="topo", tier=1,
          text="Adits at c. 10,000 and 10,400 ft on the south face of Empire Mountain; one cut a "
@@ -28,18 +26,45 @@ MINES = [
     dict(name="Chihuahua Mine", lonlat=(-118.576083, 36.445849), q="topo", tier=1,
          text="Below the rim of Chihuahua Bowl, which hopeful miners named after the rich silver "
               "districts of Chihuahua, Mexico. Lead ore. The Crystal Lake trail passes the remains."),
-    dict(name="Comanche", xy=None, q="text", tier=2,
-         text="50 ft shaft on a 12 in zinc vein, c. 9,600 ft on the ridge between the Eagle and "
-              "Mosquito canyons (Tucker 1919). Placed on Miners Ridge from that description."),
-    dict(name="Lion's Nest", lonlat=(-118.57704, 36.45079), q="mrds", tier=2,
-         text="Copper prospect above Monarch Creek."),
-    dict(name="Annie Fox", lonlat=(-118.57232, 36.44218), q="mrds", tier=2,
-         text="Copper prospect near Chihuahua Bowl."),
-    dict(name="White Horse", lonlat=(-118.58013, 36.46386), q="mrds", tier=2,
-         text="Zinc-lead prospect on the flank of Empire Mountain."),
-    dict(name="Young America", lonlat=(-118.57399, 36.48107), q="mrds", tier=2,
-         text="Zinc-lead prospect north of Empire Mountain."),
+    # Below: placed from the state mine reports (Tucker 1919, Franke 1930) by matching reported
+    # elevation, landmark, section and rock contact against the DEM, the 1988 topo's section lines
+    # and Sisson & Moore's geology. ring = drawn uncertainty radius (m), a judgement, not a survey.
+    dict(name="Comanche", xy=(356262, 4033385), q="text", tier=2, ring=150, ft="9,600",
+         text="50 ft shaft on a 12 in zinc vein, on the ridge between Eagle and Mosquito creeks."),
+    dict(name="Dolly Varden", xy=(355965, 4032480), q="text", tier=2, ring=220, ft="10,000",
+         text="25 ft incline on a quartz vein in granite, lead-zinc with high silver. Same ridge."),
+    dict(name="McGinnis Group", xy=(358262, 4036388), q="text", tier=2, ring=150, ft="10,600",
+         text="San Jose, McGinnis, Mankin, Aida V. and Zinc Blende claims, on the ridge north of "
+              "Monarch Creek: at least seven shafts, 10 to 30 ft deep, on lead-zinc veins."),
+    dict(name="Empire Extension North", xy=(357980, 4037150), q="text", tier=2, ring=200,
+         text="Patented claim northwest of the Empire. Short crosscut tunnel, several shallow shafts."),
+    dict(name="White Horse", xy=(358612, 4036815), q="text", tier=2, ring=200, ft="11,400",
+         text="Short tunnels and shallow shafts; zinc and lead where limestone meets granite."),
+    dict(name="Young America", xy=(359082, 4037571), q="text", tier=2, ring=220,
+         text="With the Rothschild and Zinc King claims, at the head of Cliff Creek. Zinc-lead."),
+    dict(name="Lady Emma", xy=(359050, 4035690), q="text", tier=2, ring=290, ft="10,100",
+         text="Shaft on 4 ft of ore in Monarch canyon. Two spots fit; the ring takes in both."),
+    dict(name="Annie Fox", xy=(358270, 4033000), q="text", tier=2, ring=250, ft="8,000",
+         text="Copper. With Gray Wolf and Galena Boss, prospect shafts and short tunnels along a "
+              "limestone-slate contact. That contact lies above 8,500 ft in the section reported."),
+    dict(name="Lion's Nest", xy=(358425, 4032480), q="text", tier=2, ring=200,
+         text="South of the Annie Fox. Crosscut tunnel driven 400 ft and stopped short of the ore."),
+    dict(name="Cherokee", xy=(359596, 4033010), q="text", tier=2, ring=300, ft="10,600",
+         text="Gold in arsenical pyrite; 20 ft shaft, 25 ft tunnel. Known only to a broad ridge."),
+    dict(name="Franklin Fair", xy=(358200, 4032520), q="text", tier=2, ring=110,
+         text="Prospect where Franklin canyon meets Farewell canyon."),
+    dict(name="Silver King & Silver Queen", xy=(359500, 4032130), q="text", tier=2, ring=250, ft="10,000",
+         text="Two lead-zinc claims in Franklin canyon, described too alike to tell apart."),
+    dict(name="Silver Lake & Dry Bone", xy=(360170, 4032506), q="text", tier=2, ring=180, ft="10,600",
+         text="Open cuts on rich zinc ore north of Lower Franklin Lake, called Silver Lake in 1904."),
+    dict(name="Lady Alice", xy=(356940, 4034330), q="text", tier=2, ring=250,
+         text="Antimony. Shallow prospect holes south of the East Mineral King cabins, west bank."),
 ]
+
+# On record but with no position that fits the description; listed in the gazetteer only.
+UNLOCATED = ("Crystal (Crystal Creek canyon, 20 ft shaft), Franklin Canon Iron (pyrrhotite), Sequoia Silver-Lead "
+             "(45 ft tunnel down the East Fork), Monarch, Bearhive (antimony, 4 mi south), Black Wolf, "
+             "Kaweah Molybdenum.")
 
 # ---- Mills, tramway, structures (read off the 1988 topo unless noted) ---------------------
 EMPIRE_MILL = (356950, 4035975)
@@ -57,16 +82,14 @@ CAMPS = [
          text="Miners' town of 1874 on four mill sites, named by vote for the Biblical promised land. "
               "Platted by the New England Co. in 1875; now the East Mineral King cabins."),
     dict(name="Harry's Bend", xy=(356640, 4035420), q="text",
-         text="Harry O'Farrell's house on the bend of the East Fork, later 'Dog Town'. The New "
-              "England Co. ran a sawmill here from 1875."),
+         text="Harry O'Farrell's house, later 'Dog Town'. New England Co. sawmill from 1875."),
     dict(name="Mineral King", xy=(357650, 4033250), q="text",
-         text="Rival town of 1874 near Aspen Flat (Ford's Camp), founded by organisers who disliked "
-              "the name Beulah."),
+         text="Rival town of 1874 near Aspen Flat (Ford's Camp), by miners who disliked 'Beulah'."),
     dict(name="Harmonville", xy=(358380, 4031900), q="text",
          text="Camp of 1875 in Lone Horse (Farewell) Canyon, with regular Sunday services."),
     dict(name="New England Tunnel", xy=(358120, 4032700), q="text",
-         text="Worked by about forty Chinese labourers with their own camp. The New England Tunnel & "
-              "Smelting Co. failed in 1877 without producing a bar of bullion."),
+         text="Dug by about forty Chinese labourers with their own camp. The company failed in 1877 "
+              "without producing a bar of bullion."),
 ]
 
 # ---- Lines (UTM), traced from the 1988 USGS Mineral King and Silver City 7.5' quads ---------

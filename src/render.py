@@ -12,7 +12,7 @@ from matplotlib.font_manager import FontProperties
 from matplotlib.textpath import TextPath
 from matplotlib.patches import PathPatch, Polygon, Circle, Rectangle
 from matplotlib.path import Path
-from matplotlib.transforms import Affine2D, IdentityTransform
+from matplotlib.transforms import Affine2D
 import matplotlib.patheffects as pe
 from matplotlib.colors import LightSource
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -52,13 +52,13 @@ POWER = "#6f8a93"
 # ------------------------------------------------------------------ extent / layout
 X0, X1, Y0, Y1 = 354300, 361000, 4029200, 4038700
 W_IN, H_IN = 24, 36
-MAP_W = 18.8
+MAP_W = 17.7
 MAP_H = MAP_W * (Y1 - Y0) / (X1 - X0)
 MAP_L = (W_IN - MAP_W) / 2
-MAP_B = 6.15
+MAP_B = 7.70
 SCALE = (X1 - X0) / (MAP_W * 0.0254)          # map scale denominator
 PT_PER_M = MAP_W * 72 / (X1 - X0)            # points per metre on the map
-RING_M = 110                                  # uncertainty ring radius (m)
+RING_M = 150                                  # ring radius in the key (m); each site sets its own
 
 T84 = Transformer.from_crs(4326, 32611, always_xy=True)
 TINV = Transformer.from_crs(32611, 4326, always_xy=True)
@@ -84,20 +84,6 @@ nhd = pickle.load(open(os.path.join(WORK, "nhd.pkl"), "rb"))
 for m in S.MINES:
     if m.get("lonlat"):
         m["xy"] = utm(*m["lonlat"])
-# Comanche: on the crest of Miners Ridge where it reaches 9,600 ft (Tucker 1919 description).
-def comanche_xy():
-    best = None
-    for y in np.arange(4030700, 4033000, 10):
-        for x in np.arange(355300, 356400, 10):
-            e = elev_at(x, y) * FT
-            if abs(e - 9600) > 25: continue
-            # crest test: higher than points 60 m east and west
-            if elev_at(x - 60, y) < elev_at(x, y) and elev_at(x + 60, y) < elev_at(x, y):
-                d = math.hypot(x - 355700, y - 4031600)
-                if best is None or d < best[0]: best = (d, x, y)
-    return (best[1], best[2]) if best else (355700, 4031600)
-for m in S.MINES:
-    if m["name"] == "Comanche": m["xy"] = comanche_xy()
 
 # ------------------------------------------------------------------ figure
 fig = plt.figure(figsize=(W_IN, H_IN), dpi=DPI, facecolor=PAPER)
@@ -106,6 +92,8 @@ ax.set_xlim(X0, X1); ax.set_ylim(Y0, Y1); ax.set_aspect("equal"); ax.set_axis_of
 ax.add_patch(Rectangle((X0, Y0), X1 - X0, Y1 - Y0, fc=PAPER, ec="none", zorder=0))
 ren = fig.canvas.get_renderer()
 PX = DPI / 72.0           # pixels per point
+# layout is computed in pixels at DPI; this keeps those shapes in place when the PDF backend switches to 72 dpi
+PX_TR = Affine2D().scale(1 / DPI) + fig.dpi_scale_trans
 
 # ------------------------------------------------------------------ terrain
 def hillshade_multi(z, res):
@@ -253,19 +241,19 @@ def hammers_path():
     return Path(v, codes)
 HAM = hammers_path()
 
-def draw_mine(x, y, q, size_pt):
+def draw_mine(x, y, q, size_pt, ring=RING_M):
     fac = size_pt * PX / 2  # half-size in px
     tr = Affine2D().scale(fac).translate(*ax.transData.transform((x, y)))
     lw = 2.4 if q == "topo" else 1.6
     col = RUST if q == "topo" else RUST
-    ax.add_patch(PathPatch(HAM, transform=tr, fc="none", ec=PAPER, lw=lw + 2.2, capstyle="round", zorder=8, alpha=0.9))
-    ax.add_patch(PathPatch(HAM, transform=tr, fc="none", ec=col, lw=lw, capstyle="round", zorder=9))
-    if q != "topo":   # positional-uncertainty ring, 150 m radius
-        ax.add_patch(Circle((x, y), RING_M, fc="none", ec=RUST, lw=0.8, ls=(0, (2, 2)), alpha=0.85, zorder=7))
+    ax.add_patch(PathPatch(HAM, transform=tr + PX_TR, fc="none", ec=PAPER, lw=lw + 2.2, capstyle="round", zorder=8, alpha=0.9))
+    ax.add_patch(PathPatch(HAM, transform=tr + PX_TR, fc="none", ec=col, lw=lw, capstyle="round", zorder=9))
+    if q != "topo":   # positional-uncertainty ring
+        ax.add_patch(Circle((x, y), ring, fc="none", ec=RUST, lw=0.8, ls=(0, (2, 2)), alpha=0.85, zorder=7))
     reserve_pt(x, y, size_pt * 0.62)
 
 for m in S.MINES:
-    draw_mine(*m["xy"], m["q"], 15 if m["tier"] == 1 else 11)
+    draw_mine(*m["xy"], m["q"], 15 if m["tier"] == 1 else 11, m.get("ring", RING_M))
 
 def square(x, y, s_pt, fc, ec, z=8, lw=0.8):
     ax.plot([x], [y], marker="s", ms=s_pt, mfc=fc, mec=ec, mew=lw, zorder=z)
@@ -464,8 +452,8 @@ def path_label(line, text, size, fp, color, frac_try=np.linspace(0.08, 0.92, 43)
         if res is None: continue
         patches, boxes = res
         for pth in patches:
-            ax.add_artist(PathPatch(pth, transform=IdentityTransform(), fc="none", ec=PAPER, lw=1.8, alpha=0.75, zorder=10))
-            pp = PathPatch(pth, transform=IdentityTransform(), fc=color, ec="none", zorder=10)
+            ax.add_artist(PathPatch(pth, transform=PX_TR, fc="none", ec=PAPER, lw=1.8, alpha=0.75, zorder=10))
+            pp = PathPatch(pth, transform=PX_TR, fc=color, ec="none", zorder=10)
             ax.add_artist(pp); map_qa.add_path_label(pp, text, size)
         placed.extend(boxes)
         return True
@@ -613,14 +601,14 @@ def leg_row(y, draw, label, sub=None):
 def d_mine(q, s):
     def f(x, y):
         tr = Affine2D().scale(s * DPI / 72 / 2).translate(*fax.transData.transform((x, y)))
-        fax.add_patch(PathPatch(HAM, transform=tr, fc="none", ec=RUST, lw=2.4 if q == "topo" else 1.6, capstyle="round"))
+        fax.add_patch(PathPatch(HAM, transform=tr + PX_TR, fc="none", ec=RUST, lw=2.4 if q == "topo" else 1.6, capstyle="round"))
         if q != "topo": fax.add_patch(Circle((x, y), RING_M / (X1 - X0) * MAP_W, fc="none", ec=RUST, lw=0.8, ls=(0, (2, 2))))
     return f
 y = leg_row(y, d_mine("topo", 15), "Mine (adit), position from USGS topographic map",
             "Empire, White Chief, Lady Franklin, Chihuahua")
 y -= 0.12
-y = leg_row(y - 0.08, d_mine("mrds", 11), "Prospect or minor mine, position approximate",
-            "Dashed ring (110 m radius) marks the uncertainty;\nthe true site may lie farther off.\nFrom USGS MRDS records or written descriptions")
+y = leg_row(y - 0.08, d_mine("text", 11), "Prospect or minor mine, position approximate",
+            "Placed by matching the 1919 and 1930 state mine\nreports to terrain and geology. The wider the ring,\nthe looser the fit; the site may lie outside it.")
 y -= 0.05
 def d_tram(x, y):
     fax.plot([x - 0.2, x + 0.2], [y, y], color=RUST_D, lw=1.4)
@@ -646,17 +634,21 @@ y = leg_row(y, lambda x, yy: fax.plot([x], [yy], marker="D", ms=4.2, mfc=POWER, 
 def elev_ft(xy): return int(round(elev_at(*xy) * FT, -1))
 entries = [("MINES & PROSPECTS", None, None)]
 for m in S.MINES:
-    tag = {"topo": "", "mrds": "  · location approx.", "text": "  · location approx."}[m["q"]]
-    entries.append((f"{m['name']}  {elev_ft(m['xy']):,} ft{tag}", m["text"], m["q"]))
+    if m["q"] == "topo": entries.append((f"{m['name']}  {elev_ft(m['xy']):,} ft", m["text"], m["q"]))
+entries.append(("MINES PLACED FROM REPORTS OF 1919 & 1930", None, None))
+for m in S.MINES:
+    if m["q"] != "topo":
+        entries.append((m["name"] + (f"  reported at {m['ft']} ft" if m.get("ft") else ""), m["text"], m["q"]))
+entries.append(("On record, not located", S.UNLOCATED, None))
 entries.append(("WORKS & STRUCTURES", None, None))
 entries += [
     ("Empire Tramway", f"Wire-rope tram of 1879 carrying ore some 2,000 ft down from the Empire adits to the mill. "
-                       "Snowslides later carried tram and mill away.", "topo"),
+                       "Snowslides later carried it away.", "topo"),
     (f"Empire Mill (ruins)  {elev_ft(S.EMPIRE_MILL):,} ft",
-     "Stamp mill (10 stamps per Goodyear and Tucker; 15 per Arthur Crowley) bought in Grass Valley by Fowler. Built for "
-     "free-milling gold, it could not treat the complex silver-lead-zinc ore, and Fowler went bankrupt.", "topo"),
+     "Fowler's stamp mill (10 stamps, or 15 by one account). Built for free-milling gold, it could not "
+     "treat the complex silver-lead-zinc ore, and he went bankrupt.", "topo"),
     (f"Crabtree Cabin (ruins)  {elev_ft(S.CRABTREE_CABIN):,} ft",
-     "James Crabtree's cabin near the White Chief trail; perhaps the oldest standing remains in Mineral King.", "topo"),
+     "Perhaps the oldest standing remains in Mineral King.", "topo"),
     ("Mineral King Road", "Built by the Mineral King Wagon & Toll Road Co. for Fowler's mill machinery: begun "
                           "19 March 1879, opened 20 August 1879, by 200–250 men at $26 a month. Deeded to Tulare County in 1884.", "topo"),
 ]
@@ -711,12 +703,12 @@ def sbar(y0, unit_m, n, lab):
 # placed later after sources text decides space
 
 # sources footer
-src = ("Sources.  Mine positions: USGS USMIN mine features (digitised from the 1988 Mineral King 7.5′ quadrangle) and USGS Mineral Resources "
-       "Data System.  Structures, trails, road: traced from USGS Mineral King and Silver City 7.5′ quadrangles (1988).  Terrain: USGS 3DEP 1/3″ DEM.  "
+src = ("Sources.  Mine positions: USGS USMIN mine features (digitised from the 1988 Mineral King 7.5′ quadrangle); others placed from the "
+       "state mine reports.  Structures, trails, road: traced from USGS Mineral King and Silver City 7.5′ quadrangles (1988).  Terrain: USGS 3DEP 1/3″ DEM.  "
        "Geology: T. W. Sisson & J. G. Moore, Geologic map of southwestern Sequoia National Park, USGS OFR 2013-1096, 1:24,000, grouped into seven classes.  Water: USGS National Hydrography Dataset.  Names: USGS GNIS.  History: W. Goodyear, Calif. State Mineralogist 8th Rpt. (1888); W. B. Tucker, "
-       "Calif. Mining Bureau 15th Rpt. (1919); J. Goodwin, Calif. Jour. Mines & Geology 54 (1958); NRHP nomination, Mineral King Road Cultural Landscape "
+       "Calif. Mining Bureau 15th Rpt. (1919); H. A. Franke, 26th Rpt. (1930); J. Goodwin, Calif. Jour. Mines & Geology 54 (1958); NRHP nomination, Mineral King Road Cultural Landscape "
        "District (2003); NPS Mineral King trail notes; Mineral King Preservation Society.")
-fax.text(MAP_L, 0.86, "\n".join(textwrap.wrap(src, 255)), fontproperties=CG[500], fontsize=8.6, color=SEPIA, ha="left", va="top",
+fax.text(MAP_L, 0.86, "\n".join(textwrap.wrap(src, 225)), fontproperties=CG[500], fontsize=8.6, color=SEPIA, ha="left", va="top",
          linespacing=1.2, gid="title")
 fax.text(W_IN - MAP_L, 0.50, f"UTM zone 11N, NAD83  ·  scale 1:{SCALE:,.0f}  ·  contours every 200 ft, heavier every 1,000 ft  ·  "
          "Compiled with Claude Code, December 2026",
