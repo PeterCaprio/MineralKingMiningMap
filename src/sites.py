@@ -19,7 +19,8 @@ MINES = [
     dict(name="White Chief Mine", lonlat=(-118.591337, 36.410703), q="topo", tier=1,
          text="White Chief lode, claimed by James Crabtree in 1873, the district's discovery claim. "
               "The adit now called the White Chief is the New England Co.'s Loop Tunnel, driven by "
-              "Chinese miners in 1875 and never finished. Galena and blende, about $35 a ton in silver."),
+              "Chinese miners in 1875 and never finished. Galena and blende, about $35 a ton in silver. "
+              "Three shafts follow the marble–granite contact above it."),
     dict(name="Lady Franklin Mine", lonlat=(-118.571861, 36.422340), q="topo", tier=1,
          text="On Franklin Creek in a 20 ft bed of marble between slates. Heavy, fine-grained ore: "
               "arsenopyrite with lead, zinc, copper and antimony."),
@@ -33,9 +34,9 @@ MINES = [
          text="50 ft shaft on a 12 in zinc vein, on the ridge between Eagle and Mosquito creeks."),
     dict(name="Dolly Varden", xy=(355965, 4032480), q="text", tier=2, ring=220, ft="10,000",
          text="25 ft incline on a quartz vein in granite, lead-zinc with high silver. Same ridge."),
-    dict(name="McGinnis Group", xy=(358262, 4036388), q="text", tier=2, ring=150, ft="10,600",
+    dict(name="McGinnis Group", xy=(358262, 4036388), q="text", tier=2, ring=200, ft="10,600",
          text="San Jose, McGinnis, Mankin, Aida V. and Zinc Blende claims, on the ridge north of "
-              "Monarch Creek: at least seven shafts, 10 to 30 ft deep, on lead-zinc veins."),
+              "Monarch Creek: at least eight shafts, 10 to 30 ft deep, on lead-zinc veins."),
     dict(name="Empire Extension North", xy=(357980, 4037150), q="text", tier=2, ring=200,
          text="Patented claim northwest of the Empire. Short crosscut tunnel, several shallow shafts."),
     dict(name="White Horse", xy=(358612, 4036815), q="text", tier=2, ring=200, ft="11,400",
@@ -60,6 +61,36 @@ MINES = [
     dict(name="Lady Alice", xy=(356940, 4034330), q="text", tier=2, ring=250,
          text="Antimony. Shallow prospect holes south of the East Mineral King cabins, west bank."),
 ]
+
+# Individual shafts and tunnels described by Tucker (1919, pp. 950-954), as (kind, x, y, note).
+# None was surveyed. "loose" = the report gives a direction but no distance.
+#  Empire: the USMIN adit symbol points north (3 deg), so it is taken as the upper tunnel (N 25 E); the
+#    lower crosscut is 400 ft SW, where the lidar reads 10,019 ft against 10,000 ft reported.
+#  White Chief: on the mapped marble-granite contact. The first shaft is where that contact is 150 ft
+#    above the tunnel mouth.
+#  McGinnis: strung along the reported N 45 W strike and the mapped tactite-granite contact, so
+#    the spacing is reported but the string as a whole is only as good as the ring.
+#  Neighbours under about 90 ft apart are spread to that distance so the symbols can be read.
+WORKINGS = {
+    "Empire Mine": [
+        ("tunnel", 357921, 4036647, "lower crosscut, 600 ft, c. 10,000 ft"),
+        ("tunnel", 358020, 4036824, "50 ft tunnel at the shaft level"),
+        ("shaft", 358051, 4036855, "main shaft, met by the upper tunnel 400 ft in"),
+        ("shaft", 358051, 4036916, "10 ft shaft to the north; loose")],
+    "White Chief Mine": [
+        ("shaft", 357294, 4030580, "10 ft"),
+        ("shaft", 357297, 4030549, "18 ft, 100 ft south of the last"),
+        ("shaft", 357331, 4030435, "100 ft deep, further south; loose")],
+    "McGinnis Group": [
+        ("shaft", 358133, 4036517, "San Jose no. 1, 25 ft"),
+        ("shaft", 358154, 4036496, "San Jose no. 2, 10 ft"),
+        ("shaft", 358176, 4036474, "San Jose, 10 ft"),
+        ("shaft", 358176, 4036520, "San Jose incline, 20 ft, 150 ft north of the last"),
+        ("shaft", 358277, 4036326, "McGinnis, 25 ft"),
+        ("shaft", 358297, 4036303, "McGinnis, 30 ft"),
+        ("shaft", 358304, 4036337, "McGinnis prospect hole, 10 ft"),
+        ("shaft", 358335, 4036271, "at the Bessie V. vein crossing; loose")],
+}
 
 # On record but with no position that fits the description; listed in the gazetteer only.
 UNLOCATED = ("Crystal (Crystal Creek canyon, 20 ft shaft), Franklin Canon Iron (pyrrhotite), Sequoia Silver-Lead "

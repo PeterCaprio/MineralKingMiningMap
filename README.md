@@ -15,6 +15,7 @@ silver rush (1873–1882), Sequoia National Park, Tulare County, California.
 |---|---|---|
 | Mines (adits) | Empire, White Chief, Lady Franklin, Chihuahua | USGS USMIN, digitised from the 1988 Mineral King 7.5′ quad. Good to about ±30 m |
 | Prospects (14 markers) | Comanche, Dolly Varden, McGinnis Group, Empire Extension North, White Horse, Young America, Lady Emma, Annie Fox, Lion's Nest, Cherokee, Franklin Fair, Silver King & Silver Queen, Silver Lake & Dry Bone, Lady Alice | Written descriptions in Tucker (1919) and Franke (1930), matched to elevation, landmark, section lines and rock contact. Approximate; the dashed ring widens as the fit gets looser |
+| Individual workings (15: 13 shafts, 2 tunnels) | Four at the Empire, three at White Chief, eight at the McGinnis Group | Distances and depths in Tucker (1919, pp. 950-954), fitted to lidar elevations and mapped rock contacts. Not surveyed. Three (Empire's north shaft, White Chief's 100 ft shaft, McGinnis's Bessie V. shaft) have a direction or vein but no distance; see `WORKINGS` in `src/sites.py` |
 | Works | Empire tramway (straight line from mine to mill, inferred), Empire Mill ruins, mine building, Crabtree Cabin ruins, U.S. Mineral Monuments 1 and 2 | Read off the 1988 topo |
 | Towns and camps | Beulah, Harry's Bend (Dog Town), Mineral King (Ford's Camp), Harmonville, New England Tunnel camp | Placed from written histories; approximate |
 | Lines | 1879 Mineral King Wagon & Toll Road, 8 mining-era trails | Least-cost traces of the 1988 topo linework (`data/traced_lines.json`) |

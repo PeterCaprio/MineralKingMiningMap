@@ -255,6 +255,20 @@ def draw_mine(x, y, q, size_pt, ring=RING_M):
 for m in S.MINES:
     draw_mine(*m["xy"], m["q"], 15 if m["tier"] == 1 else 11, m.get("ring", RING_M))
 
+# individual workings: small so the mine symbol still leads; shaft = square, tunnel = forked adit mark
+ADIT = Path([(0, -1), (0, 0.1), (0, 0.1), (-0.75, 1), (0, 0.1), (0.75, 1)],
+            [Path.MOVETO, Path.LINETO, Path.MOVETO, Path.LINETO, Path.MOVETO, Path.LINETO])
+def draw_working(axis, kind, x, y):
+    if kind == "shaft":
+        axis.plot([x], [y], marker="s", ms=3.7, mfc=RUST_D, mec=PAPER, mew=0.5, zorder=8.5)
+    else:
+        tr = Affine2D().scale(2.5 * PX).translate(*axis.transData.transform((x, y))) + PX_TR
+        for c, w in ((PAPER, 2.6), (RUST_D, 1.3)):
+            axis.add_patch(PathPatch(ADIT, transform=tr, fc="none", ec=c, lw=w, capstyle="round", zorder=8.5))
+for group in S.WORKINGS.values():
+    for kind, x, y, _ in group:
+        draw_working(ax, kind, x, y); reserve_pt(x, y, 2.6)
+
 def square(x, y, s_pt, fc, ec, z=8, lw=0.8):
     ax.plot([x], [y], marker="s", ms=s_pt, mfc=fc, mec=ec, mew=lw, zorder=z)
     reserve_pt(x, y, s_pt * 0.6)
@@ -610,6 +624,10 @@ y -= 0.12
 y = leg_row(y - 0.08, d_mine("text", 11), "Prospect or minor mine, position approximate",
             "Placed by matching the 1919 and 1930 state mine\nreports to terrain and geology. The wider the ring,\nthe looser the fit; the site may lie outside it.")
 y -= 0.05
+def d_work(x, yy):
+    draw_working(fax, "shaft", x - 0.09, yy); draw_working(fax, "tunnel", x + 0.09, yy)
+y = leg_row(y, d_work, "Shaft; tunnel (individual workings)",
+            "Drawn where the 1919 report gives enough detail, at\nEmpire, White Chief and McGinnis. Not surveyed.")
 def d_tram(x, y):
     fax.plot([x - 0.2, x + 0.2], [y, y], color=RUST_D, lw=1.4)
     for k in (-0.12, 0, 0.12): fax.plot([x + k, x + k], [y - 0.045, y + 0.045], color=RUST_D, lw=1.0)
