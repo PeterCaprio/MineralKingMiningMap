@@ -12,21 +12,19 @@ Location quality ("q"):
 # lon/lat for USMIN records (WGS84); xy for points placed from written descriptions.
 MINES = [
     dict(name="Empire Mine", lonlat=(-118.584859, 36.465461), q="topo", tier=1,
-         text="Adits at c. 10,000 and 10,400 ft on the south face of Empire Mountain; one cut a "
-              "limestone cave holding lead-silver carbonate. Opened c. 1875; bought by Thomas Fowler "
-              "1878, worked by his Empire Gold & Silver Mining Co. until 1880. Sphalerite, galena, "
+         text="Adits at c. 10,000 and 10,400 ft; one cut a limestone cave holding lead-silver carbonate. "
+              "Opened c. 1875, bought by Thomas Fowler 1878, worked until 1880. Sphalerite, galena, "
               "arsenopyrite, scheelite (tungsten)."),
     dict(name="White Chief Mine", lonlat=(-118.591337, 36.410703), q="topo", tier=1,
-         text="White Chief lode, claimed by James Crabtree in 1873, the district's discovery claim. "
-              "The adit now called the White Chief is the New England Co.'s Loop Tunnel, driven by "
-              "Chinese miners in 1875 and never finished. Galena and blende, about $35 a ton in silver. "
-              "Three shafts follow the marble–granite contact above it."),
+         text="Really the New England Co.'s Loop Tunnel, driven by Chinese miners in 1875 and never "
+              "finished. Galena and blende, about $35 a ton in silver. Three shafts follow the "
+              "marble–granite contact above it."),
     dict(name="Lady Franklin Mine", lonlat=(-118.571861, 36.422340), q="topo", tier=1,
          text="On Franklin Creek in a 20 ft bed of marble between slates. Heavy, fine-grained ore: "
-              "arsenopyrite with lead, zinc, copper and antimony."),
+              "arsenopyrite with lead, zinc, copper and antimony. Three shafts run northwest from the adit. "
+              "The park also lists a shallow flooded shaft beside the creek."),
     dict(name="Chihuahua Mine", lonlat=(-118.576083, 36.445849), q="topo", tier=1,
-         text="Below the rim of Chihuahua Bowl, which hopeful miners named after the rich silver "
-              "districts of Chihuahua, Mexico. Lead ore. The Crystal Lake trail passes the remains."),
+         text="Below the rim of Chihuahua Bowl, named for Mexico's silver districts. Lead ore."),
     # Below: placed from the state mine reports (Tucker 1919, Franke 1930) by matching reported
     # elevation, landmark, section and rock contact against the DEM, the 1988 topo's section lines
     # and Sisson & Moore's geology. ring = drawn uncertainty radius (m), a judgement, not a survey.
@@ -45,6 +43,17 @@ MINES = [
          text="With the Rothschild and Zinc King claims, at the head of Cliff Creek. Zinc-lead."),
     dict(name="Lady Emma", xy=(359050, 4035690), q="text", tier=2, ring=290, ft="10,100",
          text="Shaft on 4 ft of ore in Monarch canyon. Two spots fit; the ring takes in both."),
+    # Not in the state reports. White Chief Discovery: the five founding claims lay end to end on the lode,
+    # 1,500 ft each: the Discovery, three to the north, one to the south (Di Silvestro 2023). Goodhue had the
+    # first extension north and Sinn the third, so Loop's must be the second: centre to centre 3,000 ft.
+    # The point is 3,000 ft from the Loop Tunnel down the mapped marble-granite contact; the ring is half a claim.
+    dict(name="White Chief Discovery", xy=(357392, 4029785), q="text", tier=2, ring=230,
+         text="Crabtree and Belden's first claim, July 1873. Set 3,000 ft south of the Loop Tunnel "
+              "from the order of the five founding claims."),
+    # Black Wolf: at the first steep drop of Monarch Creek above the road (lidar).
+    dict(name="Black Wolf", xy=(357185, 4035372), q="text", tier=2, ring=120,
+         text="Adit about 50 ft long at Black Wolf Falls on Monarch Creek, listed in the park's 1999 "
+              "mine inventory. An 1870s report gave the lode 37.5% copper."),
     dict(name="Annie Fox", xy=(358270, 4033000), q="text", tier=2, ring=250, ft="8,000",
          text="Copper. With Gray Wolf and Galena Boss, prospect shafts and short tunnels along a "
               "limestone-slate contact. That contact lies above 8,500 ft in the section reported."),
@@ -68,6 +77,7 @@ MINES = [
 #    lower crosscut is 400 ft SW, where the lidar reads 10,019 ft against 10,000 ft reported.
 #  White Chief: on the mapped marble-granite contact. The first shaft is where that contact is 150 ft
 #    above the tunnel mouth.
+#  Lady Franklin: stepped back from the USMIN adit, taken as Tucker's 50 ft tunnel, along strike (N 50 W).
 #  McGinnis: strung along the reported N 45 W strike and the mapped tactite-granite contact, so
 #    the spacing is reported but the string as a whole is only as good as the ring.
 #  Neighbours under about 90 ft apart are spread to that distance so the symbols can be read.
@@ -81,6 +91,10 @@ WORKINGS = {
         ("shaft", 357294, 4030580, "10 ft"),
         ("shaft", 357297, 4030549, "18 ft, 100 ft south of the last"),
         ("shaft", 357331, 4030435, "100 ft deep, further south; loose")],
+    "Lady Franklin Mine": [
+        ("shaft", 359086, 4032003, "8 ft, 200 ft north of the 50 ft tunnel"),
+        ("shaft", 359020, 4032058, "Lady Franklin prospect shaft, 300 ft northwest of the last"),
+        ("shaft", 358993, 4032080, "Mohawk, 10 ft, 50 ft northwest of the last")],
     "McGinnis Group": [
         ("shaft", 358133, 4036517, "San Jose no. 1, 25 ft"),
         ("shaft", 358154, 4036496, "San Jose no. 2, 10 ft"),
@@ -93,9 +107,8 @@ WORKINGS = {
 }
 
 # On record but with no position that fits the description; listed in the gazetteer only.
-UNLOCATED = ("Crystal (Crystal Creek canyon, 20 ft shaft), Franklin Canon Iron (pyrrhotite), Sequoia Silver-Lead "
-             "(45 ft tunnel down the East Fork), Monarch, Bearhive (antimony, 4 mi south), Black Wolf, "
-             "Kaweah Molybdenum.")
+UNLOCATED = ("Crystal (20 ft shaft), Franklin Canon Iron, Sequoia Silver-Lead (45 ft tunnel down the "
+             "East Fork), Monarch, Bearhive (antimony, 4 mi south), Kaweah Molybdenum.")
 
 # ---- Mills, tramway, structures (read off the 1988 topo unless noted) ---------------------
 EMPIRE_MILL = (356950, 4035975)

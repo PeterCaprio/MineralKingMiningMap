@@ -119,14 +119,17 @@ import geopandas as gpd
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
 GEO_CLASSES = [  # (key, legend label, sub-label, colour, unit symbols)
-    ("tc", "Tactite (skarn)", "Garnet–epidote rock where magma met marble: the ore host", "#b8662e", ["tc"]),
+    ("tc", "Tactite (skarn)", None, "#b8662e", ["tc"]),
     ("m", "Marble", "Thin bands shown as lines", "#a9b3d6", ["m"]),
     ("cs", "Calc-silicate hornfels & schist", "Baked limy siltstone and sandstone", "#b9c99a", ["cs", "qbcs", "ccgl"]),
     ("sed", "Slate, hornfels & metasandstone", "Metamorphosed mud, silt and sand", "#c4b097", ["slp", "slhf", "ss", "vss", "q", "qb"]),
     ("vol", "Metavolcanic rocks", "Rhyolite, dacite & andesite tuffs and flows, Triassic–Cretaceous",
-     "#d2a39b", ["Kmrt", "K?vbr", "Kma", "K?smr", "Jmdt", "Trma", "mrd", "ma", "Kf"]),
-    ("plu", "Granitic rocks", "Cretaceous plutons, 135–98 million years old",
-     "#ece3d6", ["Kcc", "Kcp", "Kmcp", "Kem", "Kwc", "Ksl", "Kgb", "Kpy", "Kap"]),
+     "#d2a39b", ["Kmrt", "K?vbr", "Kma", "K?smr", "Jmdt", "Trma", "mrd", "ma", "Kf", "KJmt"]),
+    ("kcc", "Granodiorite of Castle Creek", "West side of the valley, 98 million years", "#e9d6ba", ["Kcc", "Kap"]),
+    ("kcp", "Granite of Coyote Pass", "Sawtooth Peak and the eastern crest, 99–100 million years", "#d3d9de", ["Kcp", "Kmcp"]),
+    ("kem", "Quartz diorite of Empire Mountain", "With the Spring Lake granodiorite and gabbro, about 106 million years",
+     "#b3b0ab", ["Kem", "Ksl", "Kgb"]),
+    ("kwc", "Granodiorite of White Chief Mine", "Oldest here, 135 million years", "#cdbccb", ["Kwc", "Kpy"]),
     ("q", "Glacial deposits, talus & alluvium", "Left unshaded", None, ["Qw", "Qti", "Qrpm", "Qt", "Qal", "Qr", "Qtf", "lake"]),
 ]
 geo = gpd.read_file(os.path.join(WORK, "geo_clip.gpkg"))
@@ -374,16 +377,30 @@ map_scalebar()
 def map_geo_legend():
     MI = (X1 - X0) / MAP_W            # metres per inch
     bx0, by1 = X0 + 0.18 * MI, Y1 - 0.18 * MI
-    rows = [c for c in GEO_CLASSES] + [("flt", "Fault", None, None, None)]
-    W_ = 4.15 * MI; H_ = (0.62 + 0.40 * len(rows)) * MI
+    by = {c[0]: c for c in GEO_CLASSES}
+    groups = [("MINERAL KING ROOF PENDANT", [by[k] for k in ("tc", "m", "cs", "sed", "vol")]),
+              ("SIERRA NEVADA BATHOLITH", [by[k] for k in ("kcc", "kcp", "kem", "kwc")]),
+              ("SURFACE & STRUCTURE", [by["q"], ("flt", "Fault", None, None, None)])]
+    HEAD, ROW, BARE, GAP = 0.27, 0.40, 0.33, 0.10          # inches
+    W_ = 3.95 * MI
+    H_ = (0.42 + sum(HEAD + GAP + sum(ROW if r[2] else BARE for r in rs) for _, rs in groups)) * MI
     ax.add_patch(Rectangle((bx0, by1 - H_), W_, H_, fc=PAPER, ec=INK, lw=0.5, alpha=0.9, zorder=12))
     ax.text(bx0 + 0.16 * MI, by1 - 0.14 * MI, "BEDROCK GEOLOGY", fontproperties=CZ[700], fontsize=10, color=INK,
             ha="left", va="top", zorder=13)
-    ax.text(bx0 + 0.16 * MI, by1 - 0.36 * MI, "The Mineral King roof pendant: old seafloor and volcanic rock caught between granites",
-            fontproperties=CGI[500], fontsize=7.6, color=SEPIA, ha="left", va="top", zorder=13)
-    y = by1 - 0.66 * MI
-    for key, lab, sub, col, _ in rows:
+    y = by1 - 0.44 * MI
+    items = []
+    for head, rs in groups:
+        items += [("head", head, None, None, None)] + rs + [("gap", None, None, None, None)]
+    for key, lab, sub, col, _ in items:
         sx0 = bx0 + 0.16 * MI
+        if key == "gap":
+            y -= GAP * MI
+            continue
+        if key == "head":
+            ax.text(sx0, y, lab, fontproperties=CG[700], fontsize=8.6, color=SEPIA, ha="left", va="top", zorder=13)
+            ax.plot([sx0, bx0 + W_ - 0.16 * MI], [y - 0.17 * MI] * 2, color=SEPIA, lw=0.4, zorder=13)
+            y -= HEAD * MI
+            continue
         if key == "flt":
             ax.plot([sx0, sx0 + 0.42 * MI], [y - 0.1 * MI] * 2, color=INK, lw=0.8, ls=(0, (5, 2)), zorder=13)
         else:
@@ -397,7 +414,7 @@ def map_geo_legend():
         if sub:
             ax.text(sx0 + 0.55 * MI, y - 0.155 * MI, sub, fontproperties=CGI[500], fontsize=7.6, color=SEPIA,
                     ha="left", va="top", zorder=13)
-        y -= 0.40 * MI
+        y -= (ROW if sub else BARE) * MI
     a = ax.transData.transform((bx0, by1 - H_)); b = ax.transData.transform((bx0 + W_, by1))
     placed.append((a[0], a[1], b[0], b[1]))
 map_geo_legend()
@@ -622,12 +639,12 @@ y = leg_row(y, d_mine("topo", 15), "Mine (adit), position from USGS topographic 
             "Empire, White Chief, Lady Franklin, Chihuahua")
 y -= 0.12
 y = leg_row(y - 0.08, d_mine("text", 11), "Prospect or minor mine, position approximate",
-            "Placed by matching the 1919 and 1930 state mine\nreports to terrain and geology. The wider the ring,\nthe looser the fit; the site may lie outside it.")
+            "Placed by matching written reports to terrain and\ngeology, chiefly the state surveys of 1919 and 1930.\nThe wider the ring, the looser the fit; it may lie outside.")
 y -= 0.05
 def d_work(x, yy):
     draw_working(fax, "shaft", x - 0.09, yy); draw_working(fax, "tunnel", x + 0.09, yy)
 y = leg_row(y, d_work, "Shaft; tunnel (individual workings)",
-            "Drawn where the 1919 report gives enough detail, at\nEmpire, White Chief and McGinnis. Not surveyed.")
+            "Drawn where the 1919 report gives enough detail, at four\nof the mines. Positions are not surveyed.")
 def d_tram(x, y):
     fax.plot([x - 0.2, x + 0.2], [y, y], color=RUST_D, lw=1.4)
     for k in (-0.12, 0, 0.12): fax.plot([x + k, x + k], [y - 0.045, y + 0.045], color=RUST_D, lw=1.0)
@@ -653,15 +670,14 @@ def elev_ft(xy): return int(round(elev_at(*xy) * FT, -1))
 entries = [("MINES & PROSPECTS", None, None)]
 for m in S.MINES:
     if m["q"] == "topo": entries.append((f"{m['name']}  {elev_ft(m['xy']):,} ft", m["text"], m["q"]))
-entries.append(("MINES PLACED FROM REPORTS OF 1919 & 1930", None, None))
+entries.append(("MINES PLACED FROM WRITTEN REPORTS", None, None))
 for m in S.MINES:
     if m["q"] != "topo":
         entries.append((m["name"] + (f"  reported at {m['ft']} ft" if m.get("ft") else ""), m["text"], m["q"]))
 entries.append(("On record, not located", S.UNLOCATED, None))
 entries.append(("WORKS & STRUCTURES", None, None))
 entries += [
-    ("Empire Tramway", f"Wire-rope tram of 1879 carrying ore some 2,000 ft down from the Empire adits to the mill. "
-                       "Snowslides later carried it away.", "topo"),
+    ("Empire Tramway", f"Wire-rope tram of 1879, some 2,000 ft down to the mill. Lost to snowslides.", "topo"),
     (f"Empire Mill (ruins)  {elev_ft(S.EMPIRE_MILL):,} ft",
      "Fowler's stamp mill (10 stamps, or 15 by one account). Built for free-milling gold, it could not "
      "treat the complex silver-lead-zinc ore, and he went bankrupt.", "topo"),
@@ -721,11 +737,11 @@ def sbar(y0, unit_m, n, lab):
 # placed later after sources text decides space
 
 # sources footer
-src = ("Sources.  Mine positions: USGS USMIN mine features (digitised from the 1988 Mineral King 7.5′ quadrangle); others placed from the "
-       "state mine reports.  Structures, trails, road: traced from USGS Mineral King and Silver City 7.5′ quadrangles (1988).  Terrain: USGS 3DEP 1/3″ DEM.  "
-       "Geology: T. W. Sisson & J. G. Moore, Geologic map of southwestern Sequoia National Park, USGS OFR 2013-1096, 1:24,000, grouped into seven classes.  Water: USGS National Hydrography Dataset.  Names: USGS GNIS.  History: W. Goodyear, Calif. State Mineralogist 8th Rpt. (1888); W. B. Tucker, "
-       "Calif. Mining Bureau 15th Rpt. (1919); H. A. Franke, 26th Rpt. (1930); J. Goodwin, Calif. Jour. Mines & Geology 54 (1958); NRHP nomination, Mineral King Road Cultural Landscape "
-       "District (2003); NPS Mineral King trail notes; Mineral King Preservation Society.")
+src = ("Sources.  Mine positions: USGS USMIN; others placed from "
+       "written reports.  Structures, trails, road: traced from USGS Mineral King and Silver City 7.5′ quadrangles (1988).  Terrain: USGS 3DEP 1/3″ DEM.  "
+       "Geology: T. W. Sisson & J. G. Moore, USGS OFR 2013-1096, grouped.  Water: USGS National Hydrography Dataset.  Names: USGS GNIS.  History: W. Goodyear, Calif. State Mineralogist 8th Rpt. (1888); W. B. Tucker, "
+       "Calif. Mining Bureau 15th Rpt. (1919); H. A. Franke, 26th Rpt. (1930); J. Goodwin (1958); NRHP nomination "
+       "(2003); NPS trail notes and Resources Management Plan (1999); L. Di Silvestro, Mineral King Pres. Soc. (2023).")
 fax.text(MAP_L, 0.86, "\n".join(textwrap.wrap(src, 225)), fontproperties=CG[500], fontsize=8.6, color=SEPIA, ha="left", va="top",
          linespacing=1.2, gid="title")
 fax.text(W_IN - MAP_L, 0.50, f"UTM zone 11N, NAD83  ·  scale 1:{SCALE:,.0f}  ·  contours every 200 ft, heavier every 1,000 ft  ·  "
