@@ -703,7 +703,7 @@ def wrap_fit(text, x, y):
         tb, w, h = measure_block(lines, x, y)
         if w <= COLW or n < 30: return tb, h
         tb.remove(); n -= 2
-col_i = 1; yy = head(COLS[col_i], TOPB, "GAZETTEER")
+col_i = 1; yy = head(COLS[col_i], TOPB, "MINES")
 BOTTOM = 1.0
 for title, text, q in entries:
     x = COLS[col_i]
