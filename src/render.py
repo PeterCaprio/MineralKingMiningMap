@@ -667,7 +667,7 @@ y = leg_row(y, lambda x, yy: fax.plot([x], [yy], marker="D", ms=4.2, mfc=POWER, 
 
 # gazetteer
 def elev_ft(xy): return int(round(elev_at(*xy) * FT, -1))
-entries = [("MINES & PROSPECTS", None, None)]
+entries = []
 for m in S.MINES:
     if m["q"] == "topo": entries.append((f"{m['name']}  {elev_ft(m['xy']):,} ft", m["text"], m["q"]))
 entries.append(("MINES PLACED FROM WRITTEN REPORTS", None, None))
